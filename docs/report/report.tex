@@ -1,0 +1,212 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,xcolor,enumitem,microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!55!black]{hyperref}
+\definecolor{accent}{HTML}{C2571A}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{\textbf{Mechanical Drawing Understanding}\\[4pt]
+\large Part lists from drawings that have no bill of materials}
+\author{Somantha Manuranga}
+\date{December 2026 \quad$\cdot$\quad project report, work in progress}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Many assembly drawings of aluminium profile frames arrive without a bill of materials. Before
+anything can be ordered or cut, someone has to read every view, add up dimensions and count parts by hand.
+This project turns such a PDF drawing into a checked Excel part list: profiles with their cut lengths, and
+parts with their quantities. It works in two layers. Fixed rules read the sheet exactly. Then a language
+model reasons about how the assembly is built, and a validator checks every value it proposes against what
+is printed and drawn. The guiding principle is \emph{evidence or review}: a value is either proven by the
+sheet or flagged for a person. Nothing is guessed.
+\end{abstract}
+
+\paragraph{About this report.} The project was developed as a company project during a working-student role
+in industry. This public version contains the code and documentation only. All drawings, results read from
+drawings, company names and drawing numbers have been removed or replaced by placeholders, and the example in
+Section~\ref{sec:example} uses a sheet that the code generates itself. The numbers in Section~\ref{sec:results}
+are aggregate results from the project's internal evaluation.
+
+\section{The problem}
+
+A drawing of a profile frame shows several views with dimensions, labels with leaders, notes and sometimes a
+parts table. A part list needs four things from it: which profile pieces exist, how long each one is cut, how
+many of each there are, and which other parts (feet, connectors, caps, panels) belong to the assembly.
+
+Three things make this hard for software:
+\begin{itemize}
+\item A cut length is often \emph{not printed}. It follows from printed dimensions and the profile width,
+for example $600 - 40 = 560$ for a beam that ends against a post.
+\item The same piece appears in several views, and the views do not say which lines are the same piece.
+\item A plausible but wrong list is worse than no list, because the mistake is found only when the material
+has been cut.
+\end{itemize}
+
+\section{Approach}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm, every node/.style={font=\footnotesize},
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, text width=21mm, fill=black!4},
+  hot/.style={box, draw=accent, fill=accent!10}, arr/.style={-{Latex[length=2mm]}, semithick}]
+\node[box] (pdf) {PDF\\drawing};
+\node[box, right=of pdf] (geo) {Geometry\\and text};
+\node[box, right=of geo] (rules) {Rules\\reading};
+\node[hot, right=of rules] (llm) {Model\\reasoning};
+\node[hot, right=of llm] (val) {Validator};
+\node[box, right=of val] (xls) {Excel\\part list};
+\draw[arr] (pdf)--(geo); \draw[arr] (geo)--(rules); \draw[arr] (rules)--(llm); \draw[arr] (llm)--(val); \draw[arr] (val)--(xls);
+\node[box, below=7mm of llm, text width=30mm] (tools) {tools: zoom,\\measure lines};
+\draw[arr, {Latex[length=2mm]}-{Latex[length=2mm]}] (llm)--(tools);
+\node[box, below=7mm of rules, text width=24mm] (comp) {completeness\\self-check};
+\draw[arr] (rules)--(comp);
+\draw[arr] (comp.south) -- ++(0,-4mm) -| (xls.south);
+\end{tikzpicture}
+\caption{The two layers. Fixed rules produce exact evidence; the model reasons on top of it; the validator
+decides how far each value can be trusted.}
+\end{figure}
+
+\paragraph{Layer 1: fixed rules.} The PDF is read as geometry, not as a picture. PyMuPDF gives every text
+item and every line with its position. From these the rules find the sheet border and title block, link
+printed numbers to their dimension lines and check them against the stated scale, separate the views, group
+labels and follow their leaders, and find profile members as pairs of parallel lines one profile width apart.
+A parts table, if the sheet has one, is read row by row from its drawn grid. A page without a text layer (a
+scan, or text exported as outlines) is read by offline OCR, and its lines and arrowheads are recovered from
+the picture.
+
+\paragraph{Layer 2: reasoning.} The rules cannot decide how a frame is built: which piece runs through, which
+one ends against another, which dimension belongs to which piece. This step is given to a language model
+(Claude). It receives the evidence from layer~1 and tools to zoom into the sheet and to measure lines, and it
+returns a part list in which every length names the printed dimensions it was worked out from. The same
+instructions, tools and validator are used through the API and through coding agents without an API key.
+
+\paragraph{The validator.} No value from the model is trusted as it is. A length is marked \code{confirmed}
+only if its arithmetic is right, its numbers are printed as dimensions on one page, and two drawn lines one
+profile width apart measure it. Everything else is marked \code{review} with the reason: a number that is
+not printed for this piece, a quantity that was worked out, a difference between two readings, or any value
+on a scanned page. The validator never adds a row and never changes a value.
+
+\paragraph{Completeness self-check.} A short list that looks complete is the real danger. Each rules reading
+therefore checks itself against evidence that does not go through the list: gaps in the item numbers of a
+parts table, item balloons without a row, pages that were not read, and text that names a kind of part with
+no row. It writes what it finds as questions for the reviewer.
+
+\section{A worked example}
+\label{sec:example}
+
+Figure~\ref{fig:example} shows a sheet that the repository generates itself
+(\code{examples/make\_example.py}): a frame of 40\,$\times$\,40 profile, 1200\,mm wide and 800\,mm high at
+scale 1:10, with a middle post and a 600\,mm deep foot. The rules alone, without any model, produce the list
+in Table~\ref{tab:example}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{example_overlay.png}
+\caption{What the rules mark on the generated sheet: views (blue), dimensions with a passed scale check
+(green), labels (magenta) and profile members with their length (cyan).}
+\label{fig:example}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Part list from the rules alone for the generated sheet.}
+\label{tab:example}
+\begin{tabular}{rllrlrl}
+\toprule
+Pos & Part & Type & Length & Working & Qty & Basis and note \\
+\midrule
+1 & Stellfu\ss{} M8 & foot & & & 4 & printed \\
+2 & Winkelsatz 8 40x40 & connector & & & 8 & printed \\
+3 & Profil 8 40x40 & profile & 1120 & 1120 & & printed; quantity not printed \\
+4 & Profil 8 40x40 & profile & 800 & 800 & & printed; quantity not printed \\
+5 & Profil 8 40x40 & profile & 720 & 720 & & printed; quantity not printed \\
+6 & Profil 8 40x40 & profile & 560 & $600-40$ & & derived; quantity not printed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Row 6 is the interesting one. The sheet prints 600 for the depth of the foot, but the beam ends against a
+40\,mm post, so its cut length is 560. The rules work this out from the printed number and show the working.
+They do not print a piece count for the profiles, because the sheet does not print one, and they say so. A
+note on the sheet that names no known part is kept as a seventh row marked for review rather than dropped.
+
+\section{From list to decision: the review app}
+
+A local web application (Flask and React, in English and German) lets a person check a part list against its
+drawing. It opens a drawing on the first row that needs a decision and offers three actions: confirm, correct
+or reject. Resting the pointer on a row shows how the value was found on a cut-out of the sheet. A cut list
+groups profiles by size and estimates stock bars, and the checked list is exported to Excel. The app runs on
+the user's own computer; a drawing is sent to the model only when the user asks for it and confirms.
+
+\section{Results so far}
+\label{sec:results}
+
+\begin{table}[h]
+\centering\small
+\caption{Aggregate results from the internal evaluation on real drawings.}
+\begin{tabularx}{\linewidth}{Xr}
+\toprule
+\multicolumn{2}{l}{\textbf{Rules alone}} \\
+\midrule
+Rows read from drawings that have a parts table (46 drawings) & 651 of 651 \\
+Rows found on the same drawings with the table removed & 55 of 628 (9\,\%) \\
+Lengths found on unseen drawings without a table & about 30\,\% \\
+\quad of the lengths listed there, correct & 63 to 67\,\% \\
+Lengths found on pages read by OCR (18 drawings) & 47 of 58 \\
+\midrule
+\multicolumn{2}{l}{\textbf{With the reasoning step, against three hand-made part lists}} \\
+\midrule
+Profile lengths found: rules only / one reading / two readings & 17 / 31 / 32 of 33 \\
+Named parts found: rules only / one reading & 24 / 25 of 25 \\
+Part quantities correct: rules only / one reading & 12 / 18 of 19 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Validator}} \\
+\midrule
+Lengths across 29 drawings: confirmed / review / rejected & 217 / 84 / 0 \\
+Planted wrong lengths accepted, first version of the check & 390 of 960 (41\,\%) \\
+Planted wrong lengths accepted, current check & 291 of 960 (30\,\%) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three points matter when reading these numbers.
+\begin{itemize}
+\item \textbf{The reasoning step is what closes the gap.} On drawings without a parts table the rules alone
+find about a third of the lengths; with one model reading, 31 of 33 lengths on the hand-made lists were found.
+\item \textbf{The numbers flatter new drawings.} The drawings behind the second block also shaped the rules
+and the validator. The test on unseen drawings in the first block is the fairer guide.
+\item \textbf{\code{confirmed} is not proof.} In a stress test, each accepted length was moved by one or two
+profile widths with the arithmetic kept right. The current check still accepts 30\,\% of these wrong
+lengths, partly because on a dense sheet nearly any length is measured by some pair of lines. Confirmed
+means that the sheet supports the value, not that the reading of the frame is right.
+\end{itemize}
+
+A model reading costs about \$0.35 to \$2 per drawing. The public repository contains 477 automated tests
+that run on generated sheets.
+
+\section{Limits and next steps}
+
+\begin{itemize}
+\item Only aluminium profile structures are read. Welded frames, single panes and unrelated drawings are
+skipped before anything is paid for.
+\item A scan gives far fewer lengths than a vector drawing, and every value on a scanned page goes to review.
+\item A profile piece count is the reader's own count and is not checked by the validator.
+\item Whether a dimension belongs to the piece it is used for is not checked.
+\item Planned: several assemblies on one sheet read as separate lists, and the profile type taken from the
+drawing notes where it is not printed on every piece.
+\end{itemize}
+
+\section{Technology}
+
+Python 3.12, PyMuPDF for vector geometry, RapidOCR for pages without a text layer, the Anthropic API for the
+reasoning step, openpyxl for the Excel output, pytest for the tests, and Flask with React and TypeScript for
+the review app. No model is trained: there is no object detector and no fine-tuning.
+
+\end{document}

@@ -150,7 +150,7 @@ def test_the_codes_of_a_table_row_are_kept_and_a_label_repeating_one_adds_no_row
     parts, review = build_parts([*rows, label, other], [], CFG)
     assert [(p.name.value, p.quantity.value) for p in parts] == [("Winkelsatz 8 40x40", 4), ("Lasche 8 40x80", 2), ("Stellfuß M8", 6)]
     assert review == [label]
-    assert completeness.unlisted_mentions(review, parts, {"st606285"}, CFG) == []  # it is the table's own row again
+    assert completeness.unlisted_mentions(review, parts, {"st100001"}, CFG) == []  # it is the table's own row again
 
 
 def _line(length, views, support="derived"):

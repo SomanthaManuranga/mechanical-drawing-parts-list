@@ -24,3 +24,12 @@ app/web/dist/
 .claude/
 .vscode/
 .idea/
+
+# Files that are meant to be in the repository
+!docs/report.pdf
+!examples/synthetic_frame.pdf
+
+# LaTeX build files
+*.aux
+*.log
+*.out

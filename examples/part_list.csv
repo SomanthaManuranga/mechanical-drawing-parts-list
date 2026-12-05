@@ -1,0 +1,8 @@
+﻿Pos,Part name,Part number,Type,Dimensions,Length mm,Length basis,Working,Qty,Qty basis,At least,Views,Confidence,Review note
+1,Stellfuß M8,0.0.111.22,foot,M8,,not applicable,,4,printed,,V1,high,
+2,Winkelsatz 8 40x40,,connector,40x40,,not applicable,,8,printed,,V1,high,
+3,"Profil 8 40x40 leicht, natur",,profile,40x40,1120,printed,1120,,not printed,2,V1,high,quantity not printed
+4,"Profil 8 40x40 leicht, natur",,profile,40x40,800,printed,800,,not printed,2,"V1, V2",high,quantity not printed
+5,"Profil 8 40x40 leicht, natur",,profile,40x40,720,printed,720,,not printed,1,V1,high,quantity not printed
+6,"Profil 8 40x40 leicht, natur",,profile,40x40,560,derived from printed dimensions,600 - 40,,not printed,1,V2,medium,quantity not printed
+7,Alle Kanten entgratet,,unknown,,,not applicable,,,not printed,,,medium,part type not recognised; quantity not printed

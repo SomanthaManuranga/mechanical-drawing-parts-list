@@ -80,8 +80,8 @@ For a length, the caption says how the dimension lines up with the piece. "Lines
 - **Several pages:** only one-page drawings are fully supported. A longer drawing is read, but gets no pictures.
 - **Drawings with no text layer:** a scan, or a CAD export that saved its text as outlines, has its text read by OCR, built in and offline. The Drawings sheet says so. On a vector drawing, OCR'd numbers are still checked against the drawn lines, and most pass the scale check. A scan has no lines, so all its rows go to review, and its pictures mark only the printed numbers and labels. Reading a page by OCR takes about a minute, once.
 - **Assembly overviews:** a sheet whose parts table lists sub-assemblies by drawing number gets one row per sub-assembly, not their profiles. Read each sub-assembly's own drawing for those.
-- **Views stored as images:** these can't be checked against drawn lines, so some lengths may be missed (DO000001).
-- **Unprinted lengths:** a piece whose length isn't printed and can't be worked out from printed numbers may be missed. Missed so far: 859 on DO000001 and 1948 on 1000005. On the 18 OCR drawings, 47 of 58 lengths were found, so compare the row count with the drawing.
+- **Views stored as images:** these can't be checked against drawn lines, so some lengths may be missed.
+- **Unprinted lengths:** a piece whose length isn't printed and can't be worked out from printed numbers may be missed. On the 18 OCR drawings, 47 of 58 lengths were found, so compare the row count with the drawing.
 - **Profile counts:** a count of profile pieces is the reader's own count, not checked. Check it before ordering.
 - **Part numbers:** these are taken only when printed with the part's name, not when printed beside it.
 - **Profile structures only:** welded steel, sheet metal and single panes are skipped, and marked `NOT READ`.
@@ -92,8 +92,8 @@ For a length, the caption says how the dimension lines up with the piece. "Lines
 
 These came from the review on 2026-11-07, and were left for after the first handover:
 
-1. **Several assemblies on one sheet** (DO000002 has 3) should be read as separate drawings, each with its own part list, with a warning when a part's details aren't enough. Today they come out as one mixed list.
-2. **Profile type from the notes:** where the type isn't printed on every piece, use the drawing notes to decide it (DO000001).
+1. **Several assemblies on one sheet** should be read as separate drawings, each with its own part list, with a warning when a part's details aren't enough. Today they come out as one mixed list.
+2. **Profile type from the notes:** where the type isn't printed on every piece, use the drawing notes to decide it.
 3. **Part numbers beside an item:** take a part number printed next to an item, not only one printed in its name.
 
 Test results are in `EVALUATION.md`, and full details in `README.md`.
