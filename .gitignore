@@ -1,0 +1,26 @@
+# Drawings and everything read from them stay out of version control:
+# customer drawings carry an ISO 16016 protection notice.
+data/
+outputs/
+results/
+reference/
+app/data/
+*.pdf
+*.xlsx
+
+# Python / Node
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+node_modules/
+app/web/dist/
+
+# Keys never go in a file
+.env
+
+# Editor / assistant state
+.claude/
+.vscode/
+.idea/
